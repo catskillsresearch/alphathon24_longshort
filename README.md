@@ -28,3 +28,7 @@ And the initial capital is $100 million, not $1 billion.
 
 You will need to write your own code to calculate transaction costs and shorting as whenever you rebalance.
 
+## Example notebooks
+
+* Imports all the Northfield data available and prints data frames for you to explore. Prices for the assets found are also imported in parallel.
+- [Project](https://www.quantconnect.com/terminal/processCache/?request=embedded_backtest_34239c5410d9d9b4ebf4fa318b4bef5e.html)
