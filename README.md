@@ -15,14 +15,18 @@ This is NOT about a dynamic weighting of S&P 500 constituents. This is basically
 
 Running a Long-only portfolio clearly limits the extent to which a manager can diversify away unintended bets.  However, in a Long-Short case, there is far more scope to do so.  I would stress that this exercise is not about getting the best returns, it is about reflecting the manager's stock selection skill - as represented by the alphas - in the portfolio's performance most accurately.  If the alphas turn out to be wrong, the performance will be poor.  Producing a higher return by making, for example, your own market timing bets, based on some algorithm you develop, will only diminish the extent to which the alphas are reflected.
 
+## Strategy constraints
+
+* Long/Short/Cash 100/100/100
+
+## Notional
+
+$100MM
+
 ## Investible universe
 
 The Investable Universe is updated annually - hence the 7 sets of investable stocks.
 You are NOT allowed to hold any stock that is not in the Investable Universe at the time.
-
-## Initial capital
-
-And the initial capital is $100 million, not $1 billion.
 
 ## Transaction costs
 
