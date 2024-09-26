@@ -7,3 +7,4 @@ pip install --upgrade jupyter
 pip install --upgrade ipywidgets
 pip install jupyter_contrib_nbextensions
 pip install lean
+pip install scipy
