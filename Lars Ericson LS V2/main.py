@@ -30,12 +30,6 @@ class NorthFieldDemoAlgorithm(QCAlgorithm):
 
         return [x.symbol for x in data]
 
-    def _select_assets1(self, data):
-        data = list(sorted(data, key=lambda x: x.alpha, reverse=True))
-        self.symbol_to_alpha = {x.symbol: x.alpha for x in data}
-        width = 10
-        return [x.symbol for x in data[0:width] + data[-width:]]
-
     def on_securities_changed(self, changes):
         for security in changes.removed_securities:
             self.liquidate(security.symbol)
@@ -67,17 +61,3 @@ class NorthFieldDemoAlgorithm(QCAlgorithm):
             self.debug(f'weight {key} = {weight[key]}')
 
         self.set_holdings([PortfolioTarget(key, weight[key]) for key in self.active_securities.keys])
-
-    def rebalance1(self):
-        long_symbols = [symbol for symbol in self.active_securities if self.symbol_to_alpha[symbol] > 0]
-        long_alphas = [self.symbol_to_alpha[symbol] for symbol in long_symbols]
-        sum_long_alphas = sum(long_alphas)
-        long_weights = [PortfolioTarget(symbol, alpha/sum_long_alphas) for symbol, alpha in zip(long_symbols, long_alphas)]
-
-        short_symbols = [symbol for symbol in self.active_securities if self.symbol_to_alpha[symbol] < 0]
-        short_alphas = [-self.symbol_to_alpha[symbol] for symbol in short_symbols]
-        sum_short_alphas = sum(short_alphas)
-        short_weights = [PortfolioTarget(symbol, -alpha/sum_short_alphas) for symbol, alpha in zip(short_symbols, short_alphas)]
-
-        self.set_holdings(long_weights + short_weights)
-	
