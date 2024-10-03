@@ -13,15 +13,15 @@ import numpy as np
 class LongShortStrategy(QCAlgorithm):
     def initialize(self):
         self.investable_universe = self.add_universe(NorthFieldAlpha, "InvestableUniverse", Resolution.DAILY, self._select)
-        self.set_start_date(2018, 1, 1)
-        self.set_end_date(2018, 1, 15)
+        self.set_start_date(2019, 1, 1)
+        self.set_end_date(2019, 12, 31)
         AUM = 100_000_000
-        self.stop_loss_pct = 0
-        self.stop_loss_factor = (1.-self.stop_loss_pct/100.0)
         self.opening_prices = {}
         self.equity_over_time = defaultdict(float)
         self.set_cash(AUM)
         self.starting_cash = AUM
+        self.set_time_zone("America/New_York")
+
         # To avoid "The security does not have an accurate price" errors:
         # If we still get them, the security is likely illiquid
         self.set_security_initializer(BrokerageModelSecurityInitializer(self.brokerage_model, FuncSecuritySeeder(self.get_last_known_prices)))
@@ -34,49 +34,50 @@ class LongShortStrategy(QCAlgorithm):
             minimum_time_in_universe=timedelta(days=1),
             data_normalization_mode=DataNormalizationMode.RAW
         )
-
         self.set_portfolio_construction(InsightWeightingPortfolioConstructionModel())
         self.alpha_values = {}
         self.strategy = 'Long Short Alpha'
         self.set_strategy_name()
+        self.spy = self.add_equity("SPY", Resolution.DAILY).symbol
+        self.schedule.on(
+            self.date_rules.week_end(),
+            self.time_rules.after_market_open("SPY", 1),
+            self.on_data_scheduled
+        )
 
     def set_strategy_name(self):
         ss = str(self.strategy)
-        if self.stop_loss_pct > 0:
-            sl = f" Stop loss {self.stop_loss_pct}%"
-        else:
-            sl = ''
         sd = str(self.start_date)[0:10].replace('-','')
         se = str(self.end_date)[0:10].replace('-','')
-        self.set_name(f"{ss}{sl} {sd}-{se}")
+        self.set_name(f"{ss} {sd}-{se}")
 
     def _select(self, data):
         # If there is no new data, we keep the universe unchanged
         if not data:
             return Universe.UNCHANGED
-        self.alpha_values = {x.symbol: float(x.alpha) for x in data}
-        n_coarse = len(self.alpha_values)
-        abs_alpha = np.array([np.abs(self.alpha_values[x]) for x in self.alpha_values])
-        median = np.median(abs_alpha)
-        self.alpha_values = {x: y for x,y in self.alpha_values.items() if abs(y) >= median}
-        n_chosen = len(self.alpha_values)
-        self.debug(f'picked {n_chosen} securities')
+        self.alpha_values = {x.symbol: float(x.alpha) for x in data if x.alpha > 0}
         return list(self.alpha_values.keys())
+
+    def on_data_scheduled(self):
+        self.on_data(self.current_slice)
 
     def on_data(self, data):
         if not self.alpha_values:
             #self.debug(f'on_data: no changes')
             return
 
+        n_keep = 10
+        avs = list(sorted([(alpha, symbol) for symbol, alpha in self.alpha_values.items()]))
+        avs = avs[-n_keep:]
+        avg_alpha = 1.0/n_keep
+        self.alpha_values = {y:avg_alpha for x,y in avs}
+        
         def get_insight(symbol, alpha_value):
-            if alpha_value > 0:
-                return Insight.price(symbol, timedelta(days=1), InsightDirection.UP, weight=alpha_value)
-            if alpha_value < 0:
-                return Insight.price(symbol, timedelta(days=1), InsightDirection.DOWN, weight=abs(alpha_value))
-            return Insight.price(symbol, timedelta(days=1), InsightDirection.FLAT)
+            return Insight.price(symbol, timedelta(days=7), InsightDirection.UP, weight=alpha_value)
 
-        self.emit_insights([get_insight(symbol, alpha_value) for symbol, alpha_value in self.alpha_values.items()])   
-
+        insights = [get_insight(symbol, avg_alpha) for alpha_value, symbol in avs] + \
+                   [Insight.price(self.spy, timedelta(days=7), InsightDirection.DOWN, weight=1)]
+        self.emit_insights(insights)
         self.alpha_values.clear()
 
     def on_securities_changed(self, changes):
