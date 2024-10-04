@@ -7,14 +7,12 @@ from factor_correlation import NorthFieldFactorCorrelation
 from factor_exposure import NorthFieldFactorExposure
 from datetime import timedelta
 from collections import defaultdict
-import numpy as np
 # endregion
 
 class LongShortStrategy(QCAlgorithm):
     def initialize(self):
-        self.investable_universe = self.add_universe(NorthFieldAlpha, "InvestableUniverse", Resolution.DAILY, self._select)
         self.set_start_date(2018, 1, 1)
-        self.set_end_date(2018, 1, 15)
+        self.set_end_date(2018, 3, 1)
         AUM = 100_000_000
         self.stop_loss_pct = 0
         self.stop_loss_factor = (1.-self.stop_loss_pct/100.0)
@@ -25,6 +23,7 @@ class LongShortStrategy(QCAlgorithm):
         # To avoid "The security does not have an accurate price" errors:
         # If we still get them, the security is likely illiquid
         self.set_security_initializer(BrokerageModelSecurityInitializer(self.brokerage_model, FuncSecuritySeeder(self.get_last_known_prices)))
+
         # Properly initialize UniverseSettings
         self.universe_settings = UniverseSettings(
             resolution=Resolution.DAILY,
@@ -34,9 +33,11 @@ class LongShortStrategy(QCAlgorithm):
             minimum_time_in_universe=timedelta(days=1),
             data_normalization_mode=DataNormalizationMode.RAW
         )
-        self.set_portfolio_construction(InsightWeightingPortfolioConstructionModel())
+
         self.alpha_values = {}
-        self.strategy = 'Long Short Alpha'
+        self.investable_universe = self.add_universe(NorthFieldAlpha, "InvestableUniverse", Resolution.DAILY, self._select)
+        self.set_portfolio_construction(InsightWeightingPortfolioConstructionModel())
+        self.strategy = 'Long/Short Alpha'
         self.set_strategy_name()
 
     def set_strategy_name(self):
@@ -53,13 +54,9 @@ class LongShortStrategy(QCAlgorithm):
         # If there is no new data, we keep the universe unchanged
         if not data:
             return Universe.UNCHANGED
-        self.alpha_values = {x.symbol: float(x.alpha) for x in data}
-        avs = list(sorted([(float(x.alpha), x.symbol) for x in data]))
-        avs_pos = np.array(list(reversed(sorted([(alpha, x) for alpha,x in avs if alpha > 0])))[0:5])
-        avs_neg = np.array(list(reversed(sorted([(-alpha, x) for alpha,x in avs if alpha < 0])))[0:5])
-        avs_pos[:,0] /= np.sum(avs_pos[:,0])
-        avs_neg[:,0] *= -1/np.sum(avs_neg[:,0])
-        self.alpha_values = {y: x for x,y in avs_pos.tolist() + avs_neg.tolist()}
+        self.alpha_values = {x.symbol: x.alpha for x in data}
+        median = np.median([abs(x) for x in sef.alpha_values.values()])
+        self.alpha_values = {x: y for x,y in self.alpha_values.items() if abs(y) >= median}
         n_chosen = len(self.alpha_values)
         self.debug(f'picked {n_chosen} securities')
         return list(self.alpha_values.keys())

@@ -13,8 +13,8 @@ import numpy as np
 class LongShortStrategy(QCAlgorithm):
     def initialize(self):
         self.investable_universe = self.add_universe(NorthFieldAlpha, "InvestableUniverse", Resolution.DAILY, self._select)
-        self.set_start_date(2019, 1, 1)
-        self.set_end_date(2019, 12, 31)
+        self.set_start_date(2017, 12, 17)
+        self.set_end_date(2024, 7, 31)
         AUM = 100_000_000
         self.opening_prices = {}
         self.equity_over_time = defaultdict(float)

@@ -14,8 +14,6 @@ class LongShortStrategy(QCAlgorithm):
         self.set_start_date(2018, 1, 1)
         self.set_end_date(2018, 3, 1)
         AUM = 100_000_000
-        self.stop_loss_pct = 0
-        self.stop_loss_factor = (1.-self.stop_loss_pct/100.0)
         self.opening_prices = {}
         self.equity_over_time = defaultdict(float)
         self.set_cash(AUM)
@@ -39,16 +37,13 @@ class LongShortStrategy(QCAlgorithm):
         self.set_portfolio_construction(InsightWeightingPortfolioConstructionModel())
         self.strategy = 'Long/Short Alpha'
         self.set_strategy_name()
+        self.spy = self.add_equity("SPY", Resolution.DAILY).symbol
 
     def set_strategy_name(self):
         ss = str(self.strategy)
-        if self.stop_loss_pct > 0:
-            sl = f" Stop loss {self.stop_loss_pct}%"
-        else:
-            sl = ''
         sd = str(self.start_date)[0:10].replace('-','')
         se = str(self.end_date)[0:10].replace('-','')
-        self.set_name(f"{ss}{sl} {sd}-{se}")
+        self.set_name(f"{ss} {sd}-{se}")
 
     def _select(self, data):
         # If there is no new data, we keep the universe unchanged
@@ -63,17 +58,15 @@ class LongShortStrategy(QCAlgorithm):
 
     def on_data(self, data):
         if not self.alpha_values:
-            #self.debug(f'on_data: no changes')
             return
 
         def get_insight(symbol, alpha_value):
             if alpha_value > 0:
                 return Insight.price(symbol, timedelta(days=1), InsightDirection.UP, weight=alpha_value)
-            if alpha_value < 0:
-                return Insight.price(symbol, timedelta(days=1), InsightDirection.DOWN, weight=abs(alpha_value))
-            return Insight.price(symbol, timedelta(days=1), InsightDirection.FLAT)
 
-        self.emit_insights([get_insight(symbol, alpha_value) for symbol, alpha_value in self.alpha_values.items()])   
+        weight = 1. / len(self.alpha_values)
+
+        self.emit_insights([get_insight(symbol, weight) for symbol, x in self.alpha_values.items()])   
 
         self.alpha_values.clear()
 
