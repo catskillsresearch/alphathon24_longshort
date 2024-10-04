@@ -1,6 +1,7 @@
-data
+oos
+.ipynb_checkpoints
 Data
+build
+data
 lean.json
 longshort
-.ipynb_checkpoints
-build
