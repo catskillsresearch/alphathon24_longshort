@@ -13,8 +13,8 @@ Long Northfield Alpha short SPY
       <div style="text-align: center;">
       <strong>Lars Ericson<strong></br>
       <em>Alphathon 24</em></br>
-      October 2, 2024 </br>
-      INITIAL VERSION </br>
+      October 4, 2024 </br>
+      FINAL VERSION </br>
       <em>email:</em> erxnmedia@hotmail.com</br>
       </em>Challenge:</em> Long/Short alpha strategies
       </div>
@@ -26,7 +26,7 @@ Long Northfield Alpha short SPY
       \begin{center}
       \textbf{Lars Ericson} \\
       \textit{Alphathon 24} \\
-      October 2, 2024 \\
+      October 4, 2024 \\
       FINAL VERSION \\    
       email: erxnmedia@hotmail.com \\
       Challenge: Fund flows and forward returns

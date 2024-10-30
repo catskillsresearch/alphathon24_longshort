@@ -1,7 +1,7 @@
 QuantConnect Code
 =================
 
-The long-short alpha project for Lars Ericson is on QuantConnect here: https://www.quantconnect.com/project/19581227
+The long-short alpha project for Lars Ericson is on QuantConnect here: https://www.quantconnect.com/project/19703439
 
 This section incorporates the Python code used in the long-short alpha algo.
 

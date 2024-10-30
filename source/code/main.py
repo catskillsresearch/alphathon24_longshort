@@ -19,8 +19,8 @@ out_of_sample_rebalance_dates = "13-Aug-14,10-Sep-14,8-Oct-14,5-Nov-14,3-Dec-14,
 class LongShortStrategy(QCAlgorithm):
     def initialize(self):
         self.investable_universe = self.add_universe(NorthFieldAlpha, "InvestableUniverse", Resolution.DAILY, self._select)
-        in_sample = True
-        if True:  # Test
+        in_sample = False
+        if False:  # Test
             self.set_start_date(2017, 12, 27)
             self.set_end_date(2018, 1, 24)
             self.rebalance_dates = set([parse_date(x) for x in "27-Dec-17,24-Jan-18,21-Feb-18".split(',')])
@@ -58,11 +58,21 @@ class LongShortStrategy(QCAlgorithm):
 
         # Rebalance every 28 days, per the spreadsheet
         self.spy = self.add_equity("SPY", Resolution.DAILY).symbol
+
+        # Create a date rule that specifies the 10th day of each month.
+        self.custom_date_rule = FuncDateRule(
+            name="use_rebalance_dates", 
+            get_dates_function=lambda start, end: self.rebalance_dates
+        ) 
         self.schedule.on(
           self.date_rules.every_day(),
             self.time_rules.after_market_open("SPY", 1),
             self.on_data_scheduled
         )
+
+    def custom_date_rule(self):
+        # Custom date rule to check if today is a rebalance date
+        return lambda date: date.date() in self.rebalance_dates
 
     def set_strategy_name(self):
         ss = str(self.strategy)
@@ -93,14 +103,17 @@ class LongShortStrategy(QCAlgorithm):
             return
 
         n_keep = 10
-        avs = list(sorted([(alpha, symbol) for symbol, alpha in self.alpha_values.items()]))
+        avs = list(sorted([(alpha, symbol)
+                           for symbol, alpha in self.alpha_values.items()
+                           if symbol.value != 'SPY']))
         avs = avs[-n_keep:]
         avg_alpha = 1.0/n_keep
         self.alpha_values = {y:avg_alpha for x,y in avs}
 
         # 100/100/100 rebalanced monthly
         margining_factor = 0.9
-        targets = [PortfolioTarget(symbol, margining_factor*avg_alpha) for alpha_value, symbol in avs] + \
+        targets = [PortfolioTarget(symbol, margining_factor*avg_alpha)
+                   for alpha_value, symbol in avs] + \
                   [PortfolioTarget(self.spy, -1*margining_factor)]
         self.set_holdings(targets, liquidate_existing_holdings = True)
 
